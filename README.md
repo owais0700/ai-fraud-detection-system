@@ -1,5 +1,7 @@
 # AI Fraud Detection System
 
+**Live demo:** https://owais0700.github.io/ai-fraud-detection-system/
+
 An end-to-end machine-learning system that scores card transactions for fraud risk — data generation, a logistic-regression model **written from scratch**, honest evaluation, and a REST API. **Pure Python standard library: no packages to install.**
 
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)
