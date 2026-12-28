@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>AI Fraud Detection — Live Demo · Raja Owais Khan</title>
+<meta name="description" content="Interactive live demo of Raja Owais Khan's AI fraud detection system. Score a transaction and see fraud probability, risk band, decision and reasons." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#eef2f6; --surface:#ffffff; --surface2:#f4f7fa; --ink:#0e1b2c; --muted:#5a6b7f;
+    --line:#d9e2ec; --navy:#0b2239; --teal:#0e7c86; --teal-soft:#e0f2f3;
+    --low:#12805c; --low-bg:#e2f4ec; --med:#b7791f; --med-bg:#fdf0d5; --high:#c0392b; --high-bg:#fdecea;
+    --shadow:0 10px 30px rgba(11,34,57,.08);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0a1420; --surface:#111f30; --surface2:#0d1a29; --ink:#eaf2f9; --muted:#9db2c6;
+      --line:#24384f; --navy:#eaf2f9; --teal:#2fb3be; --teal-soft:#12333a;
+      --low:#3ecf9a; --low-bg:#0f2e24; --med:#e8b44a; --med-bg:#33270e; --high:#ff7a6b; --high-bg:#3a1a16;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+    line-height:1.55; -webkit-font-smoothing:antialiased;
+    padding-bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 8px);
+  }
+  button,input,select{font:inherit}
+  button{min-height:44px;cursor:pointer}
+  a{color:var(--teal)}
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 18px 56px}
+
+  /* ---------- header ---------- */
+  header{padding:10px 0 22px}
+  .eyebrow{font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--teal);font-weight:600;margin:0 0 10px}
+  h1{font-family:"Sora",sans-serif;font-size:clamp(30px,5.4vw,46px);line-height:1.08;margin:0 0 12px;letter-spacing:-.01em}
+  h1 .accent{color:var(--teal)}
+  .lede{color:var(--muted);font-size:clamp(15px,2.4vw,17.5px);max-width:640px;margin:0 0 18px}
+  .author{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+  .author-name{font-weight:800}
+  .author-role{color:var(--muted);font-size:14px}
+  .links{display:flex;flex-wrap:wrap;gap:10px;margin-left:auto}
+  .btn{
+    display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-weight:700;font-size:14.5px;
+    padding:10px 16px;min-height:44px;border-radius:10px;border:1.5px solid var(--line);
+    background:var(--surface);color:var(--ink);transition:border-color .15s,transform .15s;
+  }
+  .btn:hover{border-color:var(--teal)}
+  .btn.primary{background:var(--navy);color:var(--bg);border-color:var(--navy)}
+  @media (prefers-color-scheme: dark){.btn.primary{background:var(--teal);border-color:var(--teal);color:#06222a}}
+  .btn svg{width:18px;height:18px;flex:none}
+
+  /* ---------- presets ---------- */
+  .presets{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:8px 0 20px}
+  .preset{
+    text-align:left;border-radius:16px;padding:18px;border:1.5px solid var(--line);background:var(--surface);
+    color:var(--ink);box-shadow:var(--shadow);transition:border-color .15s,transform .15s;
+  }
+  .preset:hover{transform:translateY(-2px)}
+  .preset.active-low{border-color:var(--low)}
+  .preset.active-high{border-color:var(--high)}
+  .preset .tag{font-family:"IBM Plex Mono",monospace;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:600}
+  .preset.low .tag{color:var(--low)} .preset.high .tag{color:var(--high)}
+  .preset h2{font-family:"Sora",sans-serif;font-size:18px;margin:6px 0 6px}
+  .preset p{margin:0;color:var(--muted);font-size:14px}
+
+  /* ---------- main grid ---------- */
+  .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:18px;align-items:start}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:22px}
+  .card h2{font-family:"Sora",sans-serif;font-size:19px;margin:0 0 4px}
+  .card .sub{color:var(--muted);font-size:14px;margin:0 0 18px}
+
+  .field{margin-bottom:20px}
+  .field:last-child{margin-bottom:4px}
+  .field-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px}
+  .field label{font-weight:700;font-size:15px}
+  .field .hint{color:var(--muted);font-size:13px;font-weight:500;display:block;margin-top:1px}
+  .value{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:15px;background:var(--surface2);border:1px solid var(--line);padding:4px 10px;border-radius:8px;white-space:nowrap}
+  input[type=range]{width:100%;height:36px;accent-color:var(--teal);margin:0;cursor:pointer}
+  .scale{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;font-family:"IBM Plex Mono",monospace;margin-top:-2px}
+  .amount-row{display:flex;gap:10px;align-items:center}
+  .amount-row input[type=range]{flex:1}
+  .amount-input{display:flex;align-items:center;gap:2px;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:0 10px;min-height:44px}
+  .amount-input span{color:var(--muted);font-weight:700}
+  .amount-input input{width:92px;border:0;background:transparent;color:var(--ink);font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:15px;padding:10px 2px;outline:none}
+
+  .toggles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .toggle{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px;
+    border:1.5px solid var(--line);border-radius:14px;background:var(--surface2);cursor:pointer;min-height:64px;
+  }
+  .toggle .t-label{font-weight:700;font-size:14.5px;line-height:1.3}
+  .toggle .t-hint{color:var(--muted);font-size:12.5px;font-weight:500;display:block;margin-top:2px}
+  .toggle input{position:absolute;opacity:0;width:1px;height:1px}
+  .switch{flex:none;width:52px;height:30px;border-radius:999px;background:var(--line);position:relative;transition:background .18s}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:left .18s}
+  .toggle input:checked + .switch{background:var(--high)}
+  .toggle input:checked + .switch::after{left:25px}
+  .toggle input:focus-visible + .switch{outline:3px solid var(--teal);outline-offset:2px}
+  .toggle:has(input:checked){border-color:var(--high)}
+
+  /* ---------- result ---------- */
+  .result{position:sticky;top:18px}
+  .prob-row{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
+  .prob{font-family:"Sora",sans-serif;font-size:64px;font-weight:800;line-height:1;letter-spacing:-.02em}
+  .prob small{font-size:28px;font-weight:700}
+  .prob-label{color:var(--muted);font-size:13.5px;font-weight:600;padding-bottom:8px;max-width:150px;line-height:1.35}
+  .meter{height:14px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);overflow:hidden;margin:16px 0 8px}
+  .meter-fill{height:100%;width:2%;border-radius:999px;background:var(--low);transition:width .45s ease,background .3s}
+  .meter-scale{display:flex;justify-content:space-between;font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--muted)}
+  .verdict{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 6px}
+  .pill{display:inline-flex;align-items:center;gap:7px;font-weight:800;font-size:14px;padding:9px 15px;border-radius:999px}
+  .pill .dot{width:9px;height:9px;border-radius:50%;background:currentColor}
+  .pill.low{background:var(--low-bg);color:var(--low)}
+  .pill.med{background:var(--med-bg);color:var(--med)}
+  .pill.high{background:var(--high-bg);color:var(--high)}
+  .decision{font-size:15px;margin:10px 0 0}
+  .decision strong{font-family:"Sora",sans-serif}
+  .reasons{margin-top:20px;border-top:1px solid var(--line);padding-top:16px}
+  .reasons h3{font-family:"Sora",sans-serif;font-size:15.5px;margin:0 0 12px}
+  .reasons ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  .reasons li{display:flex;gap:10px;align-items:flex-start;font-size:14.5px}
+  .r-icon{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;margin-top:1px}
+  .r-icon.risk{background:var(--high-bg);color:var(--high)}
+  .r-icon.safe{background:var(--low-bg);color:var(--low)}
+  .r-icon.watch{background:var(--med-bg);color:var(--med)}
+  .r-weight{margin-left:auto;font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--muted);white-space:nowrap;padding-top:2px}
+
+  /* ---------- metrics / how ---------- */
+  .section{margin-top:34px}
+  .section h2{font-family:"Sora",sans-serif;font-size:23px;margin:0 0 6px}
+  .section .sub{color:var(--muted);margin:0 0 18px;max-width:680px}
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .metric{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow)}
+  .metric .m-value{font-family:"Sora",sans-serif;font-size:36px;font-weight:800;line-height:1;color:var(--teal)}
+  .metric .m-name{font-weight:800;margin:8px 0 4px}
+  .metric p{color:var(--muted);font-size:14px;margin:0}
+  .note{
+    margin-top:14px;border:1px solid var(--line);background:var(--teal-soft);border-radius:14px;padding:16px 18px;font-size:14.5px;
+  }
+  .note strong{font-family:"Sora",sans-serif}
+  .how{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .how .step{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px}
+  .step .n{font-family:"IBM Plex Mono",monospace;font-weight:600;color:var(--teal);font-size:13px;letter-spacing:.1em}
+  .step h3{font-family:"Sora",sans-serif;font-size:16.5px;margin:8px 0 6px}
+  .step p{color:var(--muted);font-size:14.5px;margin:0}
+  code{font-family:"IBM Plex Mono",monospace;font-size:.92em;background:var(--surface2);border:1px solid var(--line);padding:1px 6px;border-radius:6px}
+
+  footer{margin-top:44px;border-top:1px solid var(--line);padding-top:22px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+  footer p{margin:0;color:var(--muted);font-size:14px}
+  footer strong{color:var(--ink)}
+
+  /* mobile sticky summary */
+  .sticky-bar{
+    display:none;position:fixed;left:12px;right:12px;z-index:20;
+    bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 10px);
+    background:var(--surface);border:1.5px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.22);
+    padding:10px 16px;align-items:center;gap:12px;
+  }
+  .sticky-bar .s-prob{font-family:"Sora",sans-serif;font-weight:800;font-size:24px;line-height:1}
+  .sticky-bar .s-text{font-size:13px;font-weight:700;line-height:1.3}
+  .sticky-bar .s-text span{display:block;color:var(--muted);font-weight:600;font-size:12px}
+
+  @media (max-width:820px){
+    .grid{grid-template-columns:1fr}
+    .result{position:static;order:-1}
+    .metrics,.how{grid-template-columns:1fr}
+    .links{margin-left:0}
+    .sticky-bar{display:flex}
+    body{padding-bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 92px)}
+    .prob{font-size:54px}
+  }
+  @media (max-width:520px){
+    .presets{grid-template-columns:1fr}
+    .toggles{grid-template-columns:1fr}
+    .wrap{padding:20px 14px 40px}
+    .card{padding:18px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important;scroll-behavior:auto !important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <p class="eyebrow">Live demo · Machine learning</p>
+    <h1>AI Fraud Detection <span class="accent">System</span></h1>
+    <p class="lede">Score a card transaction in real time. Adjust the signals below — amount, time, device, location — and the model returns a fraud probability, a risk band, an allow / review / block decision, and the reasons behind it.</p>
+    <div class="author">
+      <div>
+        <span class="author-name">Raja Owais Khan</span><br>
+        <span class="author-role">BSc AI graduate · Islamic University of Science and Technology (IUST), Srinagar</span>
+      </div>
+      <nav class="links" aria-label="Author links">
+        <a class="btn primary" href="https://github.com/owais0700/ai-fraud-detection-system" target="_blank" rel="noopener">
+          View code on GitHub
+        </a>
+        <a class="btn" href="https://www.linkedin.com/in/raja-owais-khan2005" target="_blank" rel="noopener">
+          LinkedIn
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="presets" role="group" aria-label="Example transactions">
+    <button type="button" class="preset low" id="preset-normal">
+      <span class="tag">Preset · Looks normal</span>
+      <h2>Normal Srinagar transaction</h2>
+      <p>₹850 at 2:00 pm, known device, 3 km from home, first transaction this hour.</p>
+    </button>
+    <button type="button" class="preset high" id="preset-suspicious">
+      <span class="tag">Preset · Looks fraudulent</span>
+      <h2>Suspicious foreign night transaction</h2>
+      <p>₹85,000 at 2:00 am from another country, new device, 9 transactions in the last hour.</p>
+    </button>
+  </div>
+
+  <div class="grid">
+    <!-- Form -->
+    <section class="card" aria-labelledby="form-title">
+      <h2 id="form-title">Transaction signals</h2>
+      <p class="sub">Move any control — the score updates instantly, no submit needed.</p>
+
+      <div class="field">
+        <div class="field-head">
+          <label for="amount-range">Transaction amount <span class="hint">Larger amounts carry more risk</span></label>
+        </div>
+        <div class="amount-row">
+          <input type="range" id="amount-range" min="100" max="200000" step="50" value="850" aria-label="Transaction amount in rupees">
+          <div class="amount-input"><span>₹</span><input type="number" id="amount-number" min="1" max="10000000" step="50" value="850" aria-label="Amount in rupees"></div>
+        </div>
+        <div class="scale"><span>₹100</span><span>₹2,00,000</span></div>
+      </div>
+
+      <div class="field">
+        <div class="field-head">
+          <label for="hour">Time of day <span class="hint">Late-night activity (12–5 am) is unusual for most cardholders</span></label>
+          <span class="value" id="hour-value">2:00 pm</span>
+        </div>
+        <input type="range" id="hour" min="0" max="23" step="1" value="14">
+        <div class="scale"><span>12 am</span><span>6 am</span><span>12 pm</span><span>6 pm</span><span>11 pm</span></div>
+      </div>
+
+      <div class="field">
+        <div class="field-head">
+          <label for="velocity">Transactions in the last hour <span class="hint">Rapid-fire spending is a classic fraud pattern</span></label>
+          <span class="value" id="velocity-value">1</span>
+        </div>
+        <input type="range" id="velocity" min="0" max="15" step="1" value="1">
+        <div class="scale"><span>0</span><span>15</span></div>
+      </div>
+
+      <div class="field">
+        <div class="field-head">
+          <label for="distance">Distance from home <span class="hint">How far the transaction is from the cardholder's home</span></label>
+          <span class="value" id="distance-value">3 km</span>
+        </div>
+        <input type="range" id="distance" min="0" max="8000" step="1" value="3">
+        <div class="scale"><span>0 km</span><span>8,000 km</span></div>
+      </div>
+
+      <div class="field">
+        <div class="toggles">
+          <label class="toggle">
+            <span><span class="t-label">Foreign country</span><span class="t-hint">Outside the cardholder's home country</span></span>
+            <input type="checkbox" id="foreign">
+            <span class="switch" aria-hidden="true"></span>
+          </label>
+          <label class="toggle">
+            <span><span class="t-label">New device</span><span class="t-hint">Device never seen on this account</span></span>
+            <input type="checkbox" id="new-device">
+            <span class="switch" aria-hidden="true"></span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Result -->
+    <section class="card result" aria-labelledby="result-title" aria-live="polite">
+      <h2 id="result-title">Model verdict</h2>
+      <p class="sub">Logistic-regression style scoring, running entirely in your browser.</p>
+      <div class="prob-row">
+        <div class="prob" id="prob">2<small>%</small></div>
+        <div class="prob-label">estimated probability this transaction is fraud</div>
+      </div>
+      <div class="meter" role="img" aria-label="Fraud probability meter"><div class="meter-fill" id="meter-fill"></div></div>
+      <div class="meter-scale"><span>0% · safe</span><span>30% · review</span><span>70% · block</span><span>100%</span></div>
+      <div class="verdict">
+        <span class="pill low" id="band-pill"><span class="dot"></span><span id="band-text">LOW risk</span></span>
+        <span class="pill low" id="decision-pill"><span id="decision-text">✓ Allow transaction</span></span>
+      </div>
+      <p class="decision" id="decision-note"></p>
+      <div class="reasons">
+        <h3>Why the model scored it this way</h3>
+        <ul id="reasons"></ul>
+      </div>
+    </section>
+  </div>
+
+  <!-- Metrics -->
+  <section class="section" aria-labelledby="metrics-title">
+    <h2 id="metrics-title">Honest model performance</h2>
+    <p class="sub">Measured on held-out test data in the GitHub project — reported as-is, not rounded up. Fraud detection is a hard, imbalanced problem, and these numbers show exactly where the model stands.</p>
+    <div class="metrics">
+      <div class="metric">
+        <div class="m-value">0.81</div>
+        <div class="m-name">ROC-AUC</div>
+        <p>How well the model ranks fraudulent transactions above genuine ones. 0.5 is guessing; 1.0 is perfect separation.</p>
+      </div>
+      <div class="metric">
+        <div class="m-value">39%</div>
+        <div class="m-name">Precision</div>
+        <p>Of every 100 transactions flagged as fraud, about 39 truly are. The rest are false alarms a human would review and clear.</p>
+      </div>
+      <div class="metric">
+        <div class="m-value">43%</div>
+        <div class="m-name">Recall</div>
+        <p>The model catches about 43 of every 100 fraud attempts at the chosen threshold — the rest slip through. This is its main limitation.</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>About the data:</strong> the model was trained and evaluated on <strong>synthetic transaction data</strong> generated for this project, not real bank data. Performance on real-world transactions would differ, and a production system would need real labelled data, stronger features, and security hardening. The scoring on this page mirrors the project's logistic model so you can explore how each signal moves the verdict.
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section class="section" aria-labelledby="how-title">
+    <h2 id="how-title">How it works</h2>
+    <p class="sub">The same pipeline as the repository: engineered features, a trained classifier, and a decision layer on top of the probability.</p>
+    <div class="how">
+      <div class="step">
+        <span class="n">STEP 1</span>
+        <h3>Feature engineering</h3>
+        <p>Raw transactions become signals: log-scaled amount, night-time flag, foreign-country and new-device indicators, hourly velocity, and distance from home.</p>
+      </div>
+      <div class="step">
+        <span class="n">STEP 2</span>
+        <h3>Logistic scoring</h3>
+        <p>Each signal adds or subtracts weight in a logistic model — <code>p = 1 / (1 + e<sup>−z</sup>)</code> — producing a calibrated fraud probability between 0 and 1.</p>
+      </div>
+      <div class="step">
+        <span class="n">STEP 3</span>
+        <h3>Decision bands</h3>
+        <p>Below 30% the transaction is allowed, 30–70% goes to human review, and above 70% it is blocked — balancing fraud loss against annoying genuine customers.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>Built by <strong>Raja Owais Khan</strong> · BSc AI graduate, IUST Srinagar</p>
+    <nav class="links" aria-label="Footer links">
+      <a class="btn" href="https://github.com/owais0700/ai-fraud-detection-system" target="_blank" rel="noopener">GitHub repository</a>
+      <a class="btn" href="https://github.com/owais0700" target="_blank" rel="noopener">GitHub profile</a>
+      <a class="btn" href="https://www.linkedin.com/in/raja-owais-khan2005" target="_blank" rel="noopener">LinkedIn</a>
+    </nav>
+  </footer>
+</div>
+
+<div class="sticky-bar" aria-hidden="true">
+  <div class="s-prob" id="sticky-prob">2%</div>
+  <div class="s-text"><span id="sticky-band">LOW risk</span><span id="sticky-decision">Allow transaction</span></div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var els = {
+    amountRange: document.getElementById('amount-range'),
+    amountNumber: document.getElementById('amount-number'),
+    hour: document.getElementById('hour'),
+    hourValue: document.getElementById('hour-value'),
+    velocity: document.getElementById('velocity'),
+    velocityValue: document.getElementById('velocity-value'),
+    distance: document.getElementById('distance'),
+    distanceValue: document.getElementById('distance-value'),
+    foreign: document.getElementById('foreign'),
+    newDevice: document.getElementById('new-device'),
+    prob: document.getElementById('prob'),
+    meterFill: document.getElementById('meter-fill'),
+    bandPill: document.getElementById('band-pill'),
+    bandText: document.getElementById('band-text'),
+    decisionPill: document.getElementById('decision-pill'),
+    decisionText: document.getElementById('decision-text'),
+    decisionNote: document.getElementById('decision-note'),
+    reasons: document.getElementById('reasons'),
+    stickyProb: document.getElementById('sticky-prob'),
+    stickyBand: document.getElementById('sticky-band'),
+    stickyDecision: document.getElementById('sticky-decision'),
+    presetNormal: document.getElementById('preset-normal'),
+    presetSuspicious: document.getElementById('preset-suspicious')
+  };
+
+  function fmtINR(n){
+    return '₹' + Math.round(n).toLocaleString('en-IN');
+  }
+  function fmtHour(h){
+    if (h === 0) return '12:00 am';
+    if (h === 12) return '12:00 pm';
+    return h < 12 ? h + ':00 am' : (h - 12) + ':00 pm';
+  }
+
+  // Logistic-style scoring mirroring the project model.
+  // z = intercept + sum of per-feature contributions; p = sigmoid(z).
+  function score(state){
+    var parts = [];
+    var z = -4.2; // intercept: most transactions are genuine
+
+    var amountC = 0.55 * (Math.log10(Math.max(state.amount,1)) - 3);
+    z += amountC;
+    parts.push({key:'amount', c:amountC});
+
+    var nightC = 0;
+    if (state.hour >= 0 && state.hour <= 5) nightC = 1.4;
+    else if (state.hour === 23 || state.hour === 6 || state.hour === 7) nightC = 0.5;
+    z += nightC;
+    parts.push({key:'night', c:nightC});
+
+    var foreignC = state.foreign ? 1.9 : 0;
+    z += foreignC;
+    parts.push({key:'foreign', c:foreignC});
+
+    var deviceC = state.newDevice ? 1.3 : 0;
+    z += deviceC;
+    parts.push({key:'device', c:deviceC});
+
+    var velocityC = 0.22 * state.velocity;
+    z += velocityC;
+    parts.push({key:'velocity', c:velocityC});
+
+    var distanceC = 0.45 * Math.log10(1 + state.distance);
+    z += distanceC;
+    parts.push({key:'distance', c:distanceC});
+
+    var p = 1 / (1 + Math.exp(-z));
+    return {p:p, parts:parts};
+  }
+
+  function buildReasons(state, parts){
+    var byKey = {};
+    parts.forEach(function(part){ byKey[part.key] = part.c; });
+    var reasons = [];
+
+    if (state.foreign) reasons.push({type:'risk', text:'Transaction originates from a foreign country', c:byKey.foreign});
+    else reasons.push({type:'safe', text:'Domestic transaction, consistent with the cardholder\u2019s home country', c:0});
+
+    if (state.newDevice) reasons.push({type:'risk', text:'New device never seen on this account before', c:byKey.device});
+    else reasons.push({type:'safe', text:'Recognised device previously used on this account', c:0});
+
+    if (state.hour >= 0 && state.hour <= 5) reasons.push({type:'risk', text:'Late-night activity at ' + fmtHour(state.hour) + ', outside typical spending hours', c:byKey.night});
+    else if (byKey.night > 0) reasons.push({type:'watch', text:'Early / late hour (' + fmtHour(state.hour) + ') is slightly unusual', c:byKey.night});
+    else reasons.push({type:'safe', text:'Daytime transaction at ' + fmtHour(state.hour) + ', within normal spending hours', c:0});
+
+    if (state.velocity >= 6) reasons.push({type:'risk', text:state.velocity + ' transactions in the last hour \u2014 rapid-fire velocity', c:byKey.velocity});
+    else if (state.velocity >= 3) reasons.push({type:'watch', text:state.velocity + ' transactions in the last hour \u2014 elevated velocity', c:byKey.velocity});
+    else reasons.push({type:'safe', text:'Normal transaction velocity (' + state.velocity + ' in the last hour)', c:byKey.velocity});
+
+    if (state.distance >= 1000) reasons.push({type:'risk', text:state.distance.toLocaleString('en-IN') + ' km from home \u2014 impossible-travel territory', c:byKey.distance});
+    else if (state.distance >= 200) reasons.push({type:'watch', text:state.distance.toLocaleString('en-IN') + ' km from home \u2014 well outside the usual area', c:byKey.distance});
+    else reasons.push({type:'safe', text:'Close to home (' + state.distance.toLocaleString('en-IN') + ' km away)', c:byKey.distance});
+
+    if (state.amount >= 50000) reasons.push({type:'risk', text:'Large amount of ' + fmtINR(state.amount) + ', far above everyday spending', c:byKey.amount});
+    else if (state.amount >= 10000) reasons.push({type:'watch', text:'Above-average amount of ' + fmtINR(state.amount), c:byKey.amount});
+    else reasons.push({type:'safe', text:'Everyday-sized amount of ' + fmtINR(state.amount), c:byKey.amount});
+
+    // Strongest risk drivers first, reassuring signals last.
+    reasons.sort(function(a,b){ return b.c - a.c; });
+    return reasons;
+  }
+
+  function readState(){
+    var amount = parseFloat(els.amountNumber.value);
+    if (!isFinite(amount) || amount < 1) amount = 1;
+    return {
+      amount: amount,
+      hour: parseInt(els.hour.value, 10),
+      velocity: parseInt(els.velocity.value, 10),
+      distance: parseInt(els.distance.value, 10),
+      foreign: els.foreign.checked,
+      newDevice: els.newDevice.checked
+    };
+  }
+
+  function render(){
+    var state = readState();
+    els.hourValue.textContent = fmtHour(state.hour);
+    els.velocityValue.textContent = state.velocity;
+    els.distanceValue.textContent = state.distance.toLocaleString('en-IN') + ' km';
+
+    var result = score(state);
+    var pct = Math.round(result.p * 100);
+    var band, decision, note, cls;
+    if (result.p < 0.30){
+      band = 'LOW risk'; cls = 'low'; decision = '\u2713 Allow transaction';
+      note = 'This looks like the cardholder\u2019s normal behaviour. Let it through without friction.';
+    } else if (result.p <= 0.70){
+      band = 'MEDIUM risk'; cls = 'med'; decision = '\u26A0 Send for review';
+      note = 'Too risky to auto-allow, not certain enough to block. Step up verification (OTP / app confirmation) or route to a human analyst.';
+    } else {
+      band = 'HIGH risk'; cls = 'high'; decision = '\u2715 Block transaction';
+      note = 'Multiple strong fraud signals at once. Block the transaction and alert the cardholder immediately.';
+    }
+
+    els.prob.innerHTML = pct + '<small>%</small>';
+    els.meterFill.style.width = Math.max(pct, 1.5) + '%';
+    els.meterFill.style.background = 'var(--' + cls + ')';
+    els.bandPill.className = 'pill ' + cls;
+    els.bandText.textContent = band;
+    els.decisionPill.className = 'pill ' + cls;
+    els.decisionText.textContent = decision;
+    els.decisionNote.innerHTML = '<strong>Decision:</strong> ' + note;
+    els.stickyProb.textContent = pct + '%';
+    els.stickyProb.style.color = 'var(--' + cls + ')';
+    els.stickyBand.textContent = band;
+    els.stickyDecision.textContent = decision.replace(/^[^A-Za-z]+/, '');
+
+    var reasons = buildReasons(state, result.parts);
+    els.reasons.innerHTML = reasons.map(function(r){
+      var icon = r.type === 'risk' ? '!' : (r.type === 'watch' ? '~' : '\u2713');
+      var weight = r.c > 0.01 ? '+' + r.c.toFixed(2) : '';
+      return '<li><span class="r-icon ' + r.type + '" aria-hidden="true">' + icon + '</span><span>' +
+        r.text + '</span>' + (weight ? '<span class="r-weight">' + weight + '</span>' : '') + '</li>';
+    }).join('');
+  }
+
+  function clearPresetActive(){
+    els.presetNormal.classList.remove('active-low');
+    els.presetSuspicious.classList.remove('active-high');
+  }
+
+  function applyPreset(preset){
+    els.amountRange.value = preset.amount;
+    els.amountNumber.value = preset.amount;
+    els.hour.value = preset.hour;
+    els.velocity.value = preset.velocity;
+    els.distance.value = preset.distance;
+    els.foreign.checked = preset.foreign;
+    els.newDevice.checked = preset.newDevice;
+    render();
+  }
+
+  els.presetNormal.addEventListener('click', function(){
+    clearPresetActive();
+    els.presetNormal.classList.add('active-low');
+    applyPreset({amount:850, hour:14, velocity:1, distance:3, foreign:false, newDevice:false});
+  });
+  els.presetSuspicious.addEventListener('click', function(){
+    clearPresetActive();
+    els.presetSuspicious.classList.add('active-high');
+    applyPreset({amount:85000, hour:2, velocity:9, distance:4200, foreign:true, newDevice:true});
+  });
+
+  els.amountRange.addEventListener('input', function(){
+    els.amountNumber.value = els.amountRange.value;
+    clearPresetActive(); render();
+  });
+  els.amountNumber.addEventListener('input', function(){
+    var v = parseFloat(els.amountNumber.value);
+    if (isFinite(v)) els.amountRange.value = Math.min(Math.max(v, 100), 200000);
+    clearPresetActive(); render();
+  });
+  [els.hour, els.velocity, els.distance].forEach(function(el){
+    el.addEventListener('input', function(){ clearPresetActive(); render(); });
+  });
+  [els.foreign, els.newDevice].forEach(function(el){
+    el.addEventListener('change', function(){ clearPresetActive(); render(); });
+  });
+
+  // Start on the normal preset so the first verdict matches the first example.
+  els.presetNormal.classList.add('active-low');
+  render();
+})();
+</script>
+</body>
+</html>
