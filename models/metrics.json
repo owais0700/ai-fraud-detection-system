@@ -1,0 +1,14 @@
+{
+  "threshold": 0.5,
+  "accuracy": 0.875,
+  "precision": 0.3874,
+  "recall": 0.43,
+  "f1": 0.4076,
+  "roc_auc": 0.8077,
+  "tp": 43,
+  "fp": 68,
+  "tn": 832,
+  "fn": 57,
+  "test_size": 1000,
+  "fraud_in_test": 100
+}
